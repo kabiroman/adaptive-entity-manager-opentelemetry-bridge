@@ -1,0 +1,6 @@
+adaptive_entity_manager_opentelemetry_bridge:
+    enabled: '%env(bool:OTEL_ENABLED)%'
+    manager_namespaces:
+        sales: 'App\Domain\Sales\'
+        legacy: 'App\Domain\Legacy\'
+

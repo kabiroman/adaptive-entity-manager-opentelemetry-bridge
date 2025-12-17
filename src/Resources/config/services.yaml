@@ -1,0 +1,12 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    Kabiroman\AdaptiveEntityManagerOpenTelemetryBridge\EventSubscriber\EntityPersistenceTracingSubscriber:
+        arguments:
+            # $tracer and $logger are autowired (optional)
+            $enabled: '%adaptive_entity_manager_opentelemetry_bridge.enabled%'
+            $managerNamespaces: '%adaptive_entity_manager_opentelemetry_bridge.manager_namespaces%'
+
