@@ -119,3 +119,18 @@ adaptive_entity_manager_opentelemetry_bridge:
 
 When Jaeger/Tempo receives traces, look for spans such as `aem.persist.User` and `aem.update.Order` that include manager, entity class, and id attributes.
 
+## Roadmap
+
+This package is actively maintained. See [ROADMAP.md](ROADMAP.md) for planned features and future releases.
+
+**Upcoming:**
+- **v1.1.0** (Q1 2026): Span customization hooks, behavior tests, and edge case coverage
+- **v1.2.0** (Q2 2026): Integration tests, performance benchmarks, and CI/CD
+
+## Contributing
+
+Contributions are welcome! Please feel free to submit issues or pull requests.
+
+## License
+
+MIT License - see LICENSE file for details.
