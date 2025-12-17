@@ -1,6 +1,6 @@
 # Adaptive Entity Manager OpenTelemetry Bridge
 
-Симфони-бандл, который автоматически создает OpenTelemetry спаны для операций `persist`, `update`, `remove` из `kabiroman/adaptive-entity-manager-bundle` и разрешает менеджеры по namespace.
+This Symfony bundle automatically creates OpenTelemetry spans for `persist`, `update`, and `remove` operations from `kabiroman/adaptive-entity-manager-bundle` and resolves manager names based on entity namespaces.
 
 ## Installation
 
@@ -8,11 +8,11 @@
 composer require kabiroman/adaptive-entity-manager-opentelemetry-bridge
 ```
 
-Подключите бандл в `config/bundles.php` и настройте OTLP экспортер/SDK, если его еще нет.
+Register the bundle in `config/bundles.php` and make sure an OTLP exporter/SDK is configured if you plan to export traces.
 
 ## Configuration
 
-Поддерживаемая структура конфига (`config/packages/adaptive_entity_manager_opentelemetry_bridge.yaml`):
+Supported configuration structure (`config/packages/adaptive_entity_manager_opentelemetry_bridge.yaml`):
 
 ```yaml
 adaptive_entity_manager_opentelemetry_bridge:
@@ -22,60 +22,60 @@ adaptive_entity_manager_opentelemetry_bridge:
         legacy: 'App\Domain\Legacy\'
 ```
 
-- `enabled` — включает/отключает трейсинг.
-- `manager_namespaces` — ключи используются как имена менеджеров, а значения сравниваются как префиксы класса сущности (чувствительны к namespace).
+- `enabled` toggles tracing on or off.
+- `manager_namespaces` maps manager names (keys) to namespace prefixes (values), which are used to determine entity ownership.
 
 ## Usage
 
-Сервис `EntityPersistenceTracingSubscriber` подписан на события жизненного цикла `AdaptiveEntityManager`. Благодаря автоконфигурации он получает `TracerInterface`, `LoggerInterface` (если они зарегистрированы), флаг `enabled` и `manager_namespaces` из параметров.
+`EntityPersistenceTracingSubscriber` listens to lifecycle events emitted by `AdaptiveEntityManager`. Thanks to autoconfiguration, it receives `TracerInterface`, `LoggerInterface` (if available), the `enabled` flag, and namespace mapping from the bundle configuration.
 
 ### Span naming
 
-Каждый span именуется по шаблону:
+Spans are named according to the following pattern:
 
 ```
 aem.{operation}.{EntityShortName}
 ```
 
-Примеры:
+Examples:
 
 - `aem.persist.User`
 - `aem.update.Order`
-- `aem.remove\Product`
+- `aem.remove.Product`
 
 ### Span attributes
 
-- `aem.operation`: persist/update/remove
-- `aem.entity.class`: Полное имя класса
-- `aem.entity.short_class`: Краткое имя класса
-- `aem.entity.id`: значение `getId()` (если есть)
-- `aem.manager`: определенный по namespace или `unknown`
-- `aem.entity.changed_fields` and `aem.entity.changed_fields_count` для update
+- `aem.operation`: `persist`, `update`, or `remove`
+- `aem.entity.class`: fully qualified class name
+- `aem.entity.short_class`: short class name
+- `aem.entity.id`: result of `getId()` (when available)
+- `aem.manager`: manager name resolved from namespace or `unknown`
+- `aem.entity.changed_fields` and `aem.entity.changed_fields_count` for updates
 - `component`: `adaptive-entity-manager`
 
 ### Events
 
-- `aem.entity.persisted` — после `persist`
-- `aem.entity.updated` — после `update`
-- `aem.entity.removed` — после `remove`
+- `aem.entity.persisted` — emitted after entity persist
+- `aem.entity.updated` — emitted after entity update
+- `aem.entity.removed` — emitted after entity removal
 
 ## Troubleshooting
 
-### Спаны не появляются в Jaeger/Tempo
+### Spans do not appear in Jaeger/Tempo
 
-1. Убедитесь, что `TracerInterface` зарегистрирован:
+1. Confirm that `TracerInterface` is registered:
    ```bash
    php bin/console debug:container TracerInterface
    ```
-2. Проверьте, что подписчик и bundle загружены:
+2. Make sure the subscriber and bundle are loaded:
    ```bash
    php bin/console debug:container EntityPersistenceTracingSubscriber
    ```
-3. Проверьте, какая конфигурация считывается:
+3. Check the configuration that Symfony loads:
    ```bash
    php bin/console debug:config adaptive_entity_manager_opentelemetry_bridge
    ```
-4. Включите debug-логи:
+4. Enable debug logging if needed:
    ```yaml
    monolog:
        handlers:
@@ -83,32 +83,32 @@ aem.{operation}.{EntityShortName}
                level: debug
    ```
 
-### `aem.manager` всегда `unknown`
+### `aem.manager` always reads `unknown`
 
-Проверьте, что namespace в конфигурации точно совпадает с namespace сущностей:
+Ensure the configured namespaces match your entity namespaces:
 
 ```yaml
 manager_namespaces:
-    sales: 'App\Domain\Sales\'  # Должен совпадать с namespace entity
+    sales: 'App\Domain\Sales\'  # Must match the entity namespace prefix
 ```
 
 - `App\Domain\Sales\Entity\User` ✅
-- `App\Entity\Sales\User` ❌ (namespace отличается)
+- `App\Entity\Sales\User` ❌ (namespace differs)
 
 ## Jaeger / Tempo / OTLP
 
-Поскольку бандл работает через `OpenTelemetry\API\Trace\TracerInterface`, экспорт и выбор экспортеров происходит вне бандла (например, `OpenTelemetry\SDK`, `OTLP exporter`). Убедитесь, что в вашем приложении зарегистрирован `TracerInterface`.
+The bundle relies on `OpenTelemetry\API\Trace\TracerInterface`, so actual exporting and exporter selection happens outside the bundle (for example, with `OpenTelemetry\SDK` and an OTLP exporter). Ensure a `TracerInterface` service is available in your application.
 
 ## Graceful degradation
 
-- Без `TracerInterface` спаны не создаются.
-- Если `enabled` = `false`, подписчик ничего не делает.
-- Если `manager_namespaces` не подключены, менеджер будет `unknown`.
-- Логгер используется только для дебага (пакет работает без него).
+- If no `TracerInterface` is registered, spans are not created.
+- When `enabled` is `false`, the subscriber is a no-op.
+- If `manager_namespaces` is empty, the manager name defaults to `unknown`.
+- The logger is optional and only used for debug output.
 
-## Примеры
+## Examples
 
-Минимальный конфиг:
+Minimal configuration example:
 
 ```yaml
 adaptive_entity_manager_opentelemetry_bridge:
@@ -117,5 +117,5 @@ adaptive_entity_manager_opentelemetry_bridge:
         sales: 'App\Domain\Sales\'
 ```
 
-В Jaeger/Tempo появятся спаны `aem.persist.User` и `aem.update.Order` с атрибутами manager, entity class и id.
+When Jaeger/Tempo receives traces, look for spans such as `aem.persist.User` and `aem.update.Order` that include manager, entity class, and id attributes.
 
